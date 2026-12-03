@@ -85,7 +85,13 @@ def parse_schedule(lines):
             if abs(line["x0"] - group_x) > 200: continue
             m = re.match(r"^([1-5])[\.\s]*(.+)", text)
             if m:
-                num = m.group(1); subj_raw = m.group(2).strip(); subj_lower = subj_raw.lower(); time_str = BELLS.get(num, "")
+                num = m.group(1); 
+                subj_raw = m.group(2).strip(); 
+                
+                # ✂️ ОБРЕЗАЕМ ЛИШНЕЕ: как только видим пробел, цифру (1-5) и точку — отрезаем!
+                subj_raw = re.split(r'\s+[1-5]\s*\.', subj_raw)[0].strip()
+                
+                subj_lower = subj_raw.lower(); time_str = BELLS.get(num, "")
                 if "разговор" in subj_lower and "важн" in subj_lower: subj = "Разговоры о важном"; time_str = "09:00-10:00"
                 elif subj_raw in ["-", "/-", "/--", ".", "..", ","] or not subj_raw: subj = "Окно"
                 elif "англ" in subj_lower or "немец" in subj_lower: subj = "Англ.яз."
