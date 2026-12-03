@@ -2,7 +2,7 @@ import json, re, requests
 from pathlib import Path
 from PIL import Image
 import pytesseract
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 URLS = [
     "https://psksht.ru/rasp/rasp.jpg?no_cache=971388",
