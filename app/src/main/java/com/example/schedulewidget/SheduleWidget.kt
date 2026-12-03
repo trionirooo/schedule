@@ -26,11 +26,15 @@ data class WidgetData(
 )
 
 object ScheduleRepository {
-    const val REMOTE_URL = "https://raw.githubusercontent.com/trionirooo/schedule/main/schedule.json"
+    const val REMOTE_URL = "https://cdn.jsdelivr.net/gh/trionirooo/schedule@main/schedule.json""
 
-    fun refresh(ctx: Context) {
+        fun refresh(ctx: Context) {
         try {
-            val raw = java.net.URL(REMOTE_URL).readText()
+            val url = java.net.URL(REMOTE_URL)
+            val conn = url.openConnection()
+            conn.connectTimeout = 5000 // Ждем ответ максимум 5 секунд
+            conn.readTimeout = 5000
+            val raw = conn.getInputStream().bufferedReader().use { it.readText() }
             File(ctx.filesDir, "schedule.json").writeText(raw)
         } catch (_: Exception) {}
     }
