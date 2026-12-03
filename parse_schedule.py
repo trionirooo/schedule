@@ -110,7 +110,7 @@ def main():
     pairs = parse_schedule(lines)
     
     # --- НОВАЯ ЛОГИКА: Считаем время прямо здесь ---
-    now = datetime.now()
+    now = datetime.now(timezone(timedelta(hours=3)))
     current_minutes = now.hour * 60 + now.minute
     
     main_title = "СЕГОДНЯ"
