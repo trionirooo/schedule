@@ -95,10 +95,16 @@ def parse_schedule(lines):
                 if "разговор" in subj_lower and "важн" in subj_lower: subj = "Разговоры о важном"; time_str = "09:00-10:00"
                 elif subj_raw in ["-", "/-", "/--", ".", "..", ","] or not subj_raw: subj = "Окно"
                 elif "англ" in subj_lower or "немец" in subj_lower: subj = "Англ.яз."
-                elif "информатика" in subj_lower:
-                    clean_check = re.sub(r"(л/з|д/з|1/3|л/3|д/3)", "", subj_lower)
-                    if re.search(r"\d", clean_check): subj = subj_raw 
-                    else: subj = "Окно (дистант)" 
+                               elif "информатика" in subj_lower:
+                    # Ищем признаки дистанта: л/з, д/з, 1/3, 11/3, n/3 (с любыми слэшами)
+                    # Регулярка ловит: (буква л, n, 1 или 11) + слэш + (буква з или 3)
+                    is_distance = re.search(r'(л|n|1|11)\s*[\/\\]\s*(з|3)', subj_lower)
+                    
+                    if is_distance or subj_raw.strip() in ["-", ""]:
+                        subj = "Окно (дистант)"
+                    else:
+                        # Во всех остальных случаях (там точно есть кабинет) ставим 27
+                        subj = "Информатика 27"
                 else: subj = re.sub(r"^[^а-яА-Яa-zA-Z]+", "", subj_raw)
                 pairs.append({"pair": num, "text": subj, "time": time_str})
     return pairs
