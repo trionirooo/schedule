@@ -6,6 +6,9 @@ from datetime import datetime
 
 URLS = [
     "https://psksht.ru/rasp/rasp.jpg?no_cache=971388",
+    # Ссылки через прокси-сервера, которые обходят блокировку:
+    "https://images.weserv.nl/?url=psksht.ru/rasp/rasp.jpg",
+    "https://wsrv.nl/?url=psksht.ru/rasp/rasp.jpg",
     "https://share.google/l6aKcAvxw0fEyeztT"
 ]
 MY_GROUP = "11-11"
