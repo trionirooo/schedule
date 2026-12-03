@@ -108,9 +108,74 @@ def main():
     lines = ocr_lines(img_path)
     Path("ocr_dump.txt").write_text("\n".join(l["text"] for l in lines), encoding="utf-8")
     pairs = parse_schedule(lines)
-    result = {"group": MY_GROUP, "bells": BELLS, "pairs": pairs, "updated": datetime.now().isoformat()}
+    
+    # --- НОВАЯ ЛОГИКА: Считаем время прямо здесь ---
+    now = datetime.now()
+    current_minutes = now.hour * 60 + now.minute
+    
+    main_title = "СЕГОДНЯ"
+    main_time = ""
+    main_subject = "Пар нет"
+    main_hint = ""
+    upcoming_list = []
+    
+    if pairs:
+        def time_to_min(t_str):
+            p = t_str.split("-")
+            h1, m1 = map(int, p[0].strip().split(":"))
+            h2, m2 = map(int, p[1].strip().split(":"))
+            return h1*60+m1, h2*60+m2
+
+        current_pair = None
+        next_pair = None
+        
+        for p in pairs:
+            start, end = time_to_min(p["time"])
+            if current_minutes >= start and current_minutes < end:
+                current_pair = (p, end)
+                break
+            elif current_minutes < start and next_pair is None:
+                next_pair = (p, start)
+        
+        if current_pair:
+            p, end = current_pair
+            main_title = "СЕЙЧАС ИДЁТ"
+            main_time = p["time"].replace("-", " – ")
+            main_subject = p["text"]
+            main_hint = f"осталось {end - current_minutes} мин"
+            upcoming = [x for x in pairs if time_to_min(x["time"])[0] > time_to_min(p["time"])[0]]
+        elif next_pair:
+            p, start = next_pair
+            main_title = "СЛЕДУЮЩИЙ УРОК"
+            main_time = p["time"].replace("-", " – ")
+            main_subject = p["text"]
+            diff = start - current_minutes
+            main_hint = f"через {diff} мин" if diff < 60 else f"в {p['time'].split('-')[0]}"
+            upcoming = [x for x in pairs if time_to_min(x["time"])[0] > start]
+        else:
+            main_title = "ПАРЫ ОКОНЧЕНЫ"
+            main_subject = "На сегодня всё"
+            upcoming = []
+            
+        # Формируем список следующих пар (до 3 штук)
+        for u in upcoming[:3]:
+            upcoming_list.append(f"{u['pair']}. {u['text']} ({u['time'].split('-')[0]})")
+
+    # Сохраняем уже готовые к отображению данные
+    result = {
+        "group": MY_GROUP,
+        "title": main_title,
+        "time": main_time,
+        "subject": main_subject,
+        "hint": main_hint,
+        "next1": upcoming_list[0] if len(upcoming_list) > 0 else "",
+        "next2": upcoming_list[1] if len(upcoming_list) > 1 else "",
+        "next3": upcoming_list[2] if len(upcoming_list) > 2 else "",
+        "updated": datetime.now().isoformat()
+    }
+    
     Path("schedule.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"✅ Найдено пар: {len(pairs)}")
+    print(f"✅ JSON готов. Сейчас: {main_title}")
 
 if __name__ == "__main__":
     main()
