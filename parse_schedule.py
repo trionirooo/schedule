@@ -4,27 +4,52 @@ from PIL import Image
 import pytesseract
 from datetime import datetime
 
-URLS = ["https://psksht.ru/rasp/rasp.jpg?no_cache=971388", "https://share.google/l6aKcAvxw0fEyeztT"]
+URLS = [
+    "https://psksht.ru/rasp/rasp.jpg?no_cache=971388",
+    "https://share.google/l6aKcAvxw0fEyeztT"
+]
 MY_GROUP = "11-11"
-BELLS = {"1": "08:30-10:00", "2": "10:10-11:40", "3": "12:30-14:00", "4": "14:10-15:40", "5": "15:50-17:20"}
+BELLS = {
+    "1": "08:30-10:00", "2": "10:10-11:40",
+    "3": "12:30-14:00", "4": "14:10-15:40", "5": "15:50-17:20"
+}
 
 def try_download(url):
-    headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://psksht.ru/"}
+    # Прикидываемся реальным браузером Chrome на Windows
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+        "Accept-Language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": "https://psksht.ru/rasp/"
+    }
     try:
         r = requests.get(url, headers=headers, timeout=30, allow_redirects=True)
         r.raise_for_status()
-        if "image" not in r.headers.get("Content-Type", "").lower() and not r.content[:3] in (b"\xff\xd8\xff", b"\x89PN"): return None
+        # Проверяем, что это действительно картинка, а не HTML-страница
+        if "image" not in r.headers.get("Content-Type", "").lower() and not r.content[:3] in (b"\xff\xd8\xff", b"\x89PN"):
+            return None
         Path("schedule_downloaded.jpg").write_bytes(r.content)
         return "schedule_downloaded.jpg"
-    except Exception: return None
+    except Exception as e:
+        print(f"Ошибка скачивания {url}: {e}")
+        return None
 
 def fetch_image():
-    for url in URLS:
-        path = try_download(url)
-        if path: return path
+    # 1. Сначала ищем картинку прямо в репозитории GitHub
     for name in ["rasp.jpg", "schedule.png", "schedule_downloaded.jpg"]:
-        if Path(name).exists(): return name
-    raise SystemExit("Картинка не найдена")
+        if Path(name).exists():
+            print(f"✅ Использую картинку из репозитория: {name}")
+            return name
+            
+    # 2. Если локальной нет, пробуем скачать из интернета
+    for url in URLS:
+        print(f"Пробую скачать: {url}")
+        path = try_download(url)
+        if path: 
+            print(f"✅ Успешно скачано: {path}")
+            return path
+            
+    raise SystemExit("❌ Картинка не найдена ни в репозитории, ни по ссылкам")
 
 def ocr_lines(img_path):
     img = Image.open(img_path).convert("L")
